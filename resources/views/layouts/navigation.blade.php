@@ -5,7 +5,8 @@
             <div class="flex items-center gap-6">
                 <!-- Logo -->
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
-                    <x-application-logo class="w-8 h-8 fill-current text-foreground" />
+                    {{--<x-application-logo class="w-8 h-8 fill-current text-foreground" />--}}
+                    <img src="{{ url('images/CYX-DNA-Clock_250x250.gif') }}" style="display:inline-block; max-height: 30px; margin-right:20px;">
                     <span class="text-md font-semibold tracking-tighter text-foreground">
                         {{ config('app.name', 'Laravel') }}
                     </span>
@@ -18,69 +19,6 @@
                         <a href="{{ route('dashboard') }}" class="group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 {{ request()->routeIs('dashboard') ? 'bg-accent/50 text-accent-foreground' : 'bg-background' }}">
                             <x-heroicon-o-squares-2x2 class="mr-2 h-4 w-4" />
                             Dashboard
-                        </a>
-
-                        <!-- Sales Dropdown -->
-                        <x-nav-dropdown active="{{ request()->routeIs(['sales.*', 'customers.*']) }}">
-                            <x-slot name="icon">
-                                <x-heroicon-o-banknotes class="mr-2 h-4 w-4" />
-                            </x-slot>
-                            <x-slot name="trigger">
-                                Sales
-                            </x-slot>
-                            <x-slot name="content">
-                                <x-dropdown-link :href="route('sales.create')" :active="request()->routeIs('sales.create')">
-                                    POS
-                                </x-dropdown-link>
-                                <x-dropdown-link :href="route('sales.index')" :active="request()->routeIs(['sales.index', 'sales.show'])">
-                                    Sales
-                                </x-dropdown-link>
-                                <x-dropdown-link :href="route('customers.index')" :active="request()->routeIs('customers.*')">
-                                    Customers
-                                </x-dropdown-link>
-                            </x-slot>
-                        </x-nav-dropdown>
-
-                        <!-- Purchases Dropdown -->
-                        <x-nav-dropdown active="{{ request()->routeIs(['purchases.*', 'suppliers.*']) }}">
-                            <x-slot name="icon">
-                                <x-heroicon-o-shopping-cart class="mr-2 h-4 w-4" />
-                            </x-slot>
-                            <x-slot name="trigger">
-                                Purchases
-                            </x-slot>
-                            <x-slot name="content">
-                                <x-dropdown-link :href="route('purchases.index')" :active="request()->routeIs('purchases.*')">
-                                    Purchases
-                                </x-dropdown-link>
-                                <x-dropdown-link :href="route('suppliers.index')" :active="request()->routeIs('suppliers.*')">
-                                    Suppliers
-                                </x-dropdown-link>
-                            </x-slot>
-                        </x-nav-dropdown>
-
-                        <!-- Finance Dropdown -->
-                        <x-nav-dropdown active="{{ request()->routeIs(['finance.*']) }}">
-                            <x-slot name="icon">
-                                <x-heroicon-o-currency-dollar class="mr-2 h-4 w-4" />
-                            </x-slot>
-                            <x-slot name="trigger">
-                                Finance
-                            </x-slot>
-                            <x-slot name="content">
-                                <x-dropdown-link :href="route('finance.transactions.index')" :active="request()->routeIs('finance.transactions.index')">
-                                    Transactions
-                                </x-dropdown-link>
-                                <x-dropdown-link :href="route('finance.categories.index')" :active="request()->routeIs('finance.categories.index')">
-                                    Categories
-                                </x-dropdown-link>
-                            </x-slot>
-                        </x-nav-dropdown>
-
-                        <!-- Users Link -->
-                        <a href="{{ route('users.index') }}" class="group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 {{ request()->routeIs('users.*') ? 'bg-accent/50 text-accent-foreground' : 'bg-background' }}">
-                            <x-heroicon-o-users class="mr-2 h-4 w-4" />
-                            Users
                         </a>
 
                         <!-- Products Dropdown -->
@@ -103,6 +41,69 @@
                                 </x-dropdown-link>
                             </x-slot>
                         </x-nav-dropdown>
+
+                        <!-- Sales Dropdown -->
+                        {{--<x-nav-dropdown active="{{ request()->routeIs(['sales.*', 'customers.*']) }}">
+                            <x-slot name="icon">
+                                <x-heroicon-o-banknotes class="mr-2 h-4 w-4" />
+                            </x-slot>
+                            <x-slot name="trigger">
+                                Sales
+                            </x-slot>
+                            <x-slot name="content">
+                                <x-dropdown-link :href="route('sales.create')" :active="request()->routeIs('sales.create')">
+                                    POS
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('sales.index')" :active="request()->routeIs(['sales.index', 'sales.show'])">
+                                    Sales
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('customers.index')" :active="request()->routeIs('customers.*')">
+                                    Customers
+                                </x-dropdown-link>
+                            </x-slot>
+                        </x-nav-dropdown>--}}
+
+                        <!-- Purchases Dropdown -->
+                        <x-nav-dropdown active="{{ request()->routeIs(['purchases.*', 'suppliers.*']) }}">
+                            <x-slot name="icon">
+                                <x-heroicon-o-shopping-cart class="mr-2 h-4 w-4" />
+                            </x-slot>
+                            <x-slot name="trigger">
+                                Purchases
+                            </x-slot>
+                            <x-slot name="content">
+                                <x-dropdown-link :href="route('purchases.index')" :active="request()->routeIs('purchases.*')">
+                                    Purchases
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('suppliers.index')" :active="request()->routeIs('suppliers.*')">
+                                    Suppliers
+                                </x-dropdown-link>
+                            </x-slot>
+                        </x-nav-dropdown>
+
+                        <!-- Finance Dropdown -->
+                        {{--<x-nav-dropdown active="{{ request()->routeIs(['finance.*']) }}">
+                            <x-slot name="icon">
+                                <x-heroicon-o-currency-dollar class="mr-2 h-4 w-4" />
+                            </x-slot>
+                            <x-slot name="trigger">
+                                Finance
+                            </x-slot>
+                            <x-slot name="content">
+                                <x-dropdown-link :href="route('finance.transactions.index')" :active="request()->routeIs('finance.transactions.index')">
+                                    Transactions
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('finance.categories.index')" :active="request()->routeIs('finance.categories.index')">
+                                    Categories
+                                </x-dropdown-link>
+                            </x-slot>
+                        </x-nav-dropdown>--}}
+
+                        <!-- Users Link -->
+                        <a href="{{ route('users.index') }}" class="group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 {{ request()->routeIs('users.*') ? 'bg-accent/50 text-accent-foreground' : 'bg-background' }}">
+                            <x-heroicon-o-users class="mr-2 h-4 w-4" />
+                            Users
+                        </a>
                     </div>
                 </div>
             </div>

@@ -20,9 +20,8 @@
                         label="SKU (Stock Keeping Unit)"
                         type="text"
                         wire:model="sku"
-                        readonly
                         placeholder="e.g. SKU-1234-ABCD"
-                        class="bg-muted text-muted-foreground cursor-not-allowed"
+                        class=""
                     />
                 @else
                     <!-- SKU Auto Generated -->

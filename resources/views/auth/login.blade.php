@@ -2,9 +2,10 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <div class="space-y-6">
+    <div class="space-y-2">
         <div class="space-y-2 text-center">
-            <h1 class="text-2xl font-semibold tracking-tight">Login</h1>
+            <img src="{{ url('images/chronetyx-logo_registered_w500.png') }}" style="display:block; margin:10px auto;">
+            <h1 class="text-2xl font-semibold tracking-tight">Inventory Management System</h1>
             <p class="text-sm text-muted-foreground">Enter your username below to login to your account</p>
         </div>
 
