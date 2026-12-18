@@ -2,16 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\InventoryUsage;
+use App\Services\DashboardStatsService;
 
 class DashboardController extends Controller
 {
-    //
-    /**
-     * Display the dashboard.
-     */
-    public function index()
+    public function index(DashboardStatsService $service)
     {
-        return view('dashboard');
+        $overview = $service->getInventoryOverview();
+
+        $lowStockProducts = $service->getLowStockProducts(10);
+
+        $recentUsages = InventoryUsage::with([
+            'creator',
+            'items.product.unit',
+        ])
+            ->latest('id')
+            ->limit(5)
+            ->get();
+
+        return view('dashboard', compact(
+            'overview',
+            'lowStockProducts',
+            'recentUsages'
+        ));
     }
 }

@@ -93,7 +93,9 @@
          <div class="space-y-2">
             <x-input-label :value="__('Status')" />
             <div class="flex h-10 w-full items-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500">
-                {{ isset($purchase) && $purchase->status ? $purchase->status->label() : 'Draft (Default)' }}
+                {{ isset($purchase->id) && $purchase->status
+    ? $purchase->status->label()
+    : (!empty($isOrder) ? 'Ordered on confirmation' : 'Received on confirmation') }}
             </div>
         </div>
 
@@ -175,13 +177,13 @@
                                         if(window.thousandSeparator) raw = raw.split(window.thousandSeparator).join('');
                                         if(window.decimalSeparator && window.decimalSeparator !== '.') raw = raw.replace(window.decimalSeparator, '.');
                                         raw = raw.replace(/[^0-9\.-]/g, '');
-                                        
+
                                         if (raw.endsWith('.')) {
-                                            item.unit_price = raw; 
+                                            item.unit_price = raw;
                                         } else {
                                             item.unit_price = raw ? parseFloat(raw) : 0;
                                         }
-                                        
+
                                         this.display = this.formatNumber(item.unit_price);
                                         calculateLine(index);
                                     },
@@ -189,7 +191,7 @@
                                         if (typeof value === 'string' && value.endsWith('.')) {
                                              return value.replace('.', window.decimalSeparator);
                                         }
-                                        
+
                                         let amount = parseFloat(value) || 0;
                                         let isNegative = amount < 0;
                                         amount = Math.abs(amount);
@@ -237,20 +239,20 @@
                                         if(window.thousandSeparator) raw = raw.split(window.thousandSeparator).join('');
                                         if(window.decimalSeparator && window.decimalSeparator !== '.') raw = raw.replace(window.decimalSeparator, '.');
                                         raw = raw.replace(/[^0-9\.-]/g, '');
-                                        
+
                                         if (raw.endsWith('.')) {
-                                            item.selling_price = raw; 
+                                            item.selling_price = raw;
                                         } else {
                                             item.selling_price = raw ? parseFloat(raw) : 0;
                                         }
-                                        
+
                                         this.display = this.formatNumber(item.selling_price);
                                     },
                                     formatNumber(value) {
                                         if (typeof value === 'string' && value.endsWith('.')) {
                                              return value.replace('.', window.decimalSeparator);
                                         }
-                                        
+
                                         let amount = parseFloat(value) || 0;
                                         let isNegative = amount < 0;
                                         amount = Math.abs(amount);
@@ -344,7 +346,15 @@
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            <span x-text="loading ? 'Processing...' : ({{ isset($purchase->id) ? '`Update Purchase`' : '`Create Purchase`' }})"></span>
+            <span x-show="loading">
+    Processing...
+</span>
+
+            <span x-show="!loading">
+    {{ isset($purchase->id)
+        ? 'Update Record'
+        : (!empty($isOrder) ? 'Confirm Order' : 'Confirm Receipt') }}
+</span>
         </x-primary-button>
     </div>
 </div>
@@ -502,7 +512,10 @@
                                     'Content-Type': 'application/json',
                                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                                 },
-                                body: JSON.stringify({ q: query })
+                                body: JSON.stringify({
+                                    q: query,
+                                    context: 'receiving'
+                                })
                             })
                             .then(response => response.json())
                             .then(json => {

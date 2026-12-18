@@ -10,6 +10,9 @@ use App\Enums\DatePeriod;
 use Illuminate\Support\Facades\DB;
 use App\Models\FinanceTransaction;
 use Illuminate\Support\Facades\Cache;
+use App\Models\Purchase;
+use App\Models\InventoryUsage;
+use App\Enums\PurchaseStatus;
 
 class DashboardStatsService
 {
@@ -74,20 +77,71 @@ class DashboardStatsService
         });
     }
 
+
     /**
      * Get Low Stock Products
      */
     public function getLowStockProducts(int $limit = 5): array
     {
-        // Cache for 5 minutes as stock levels change frequently.
-        return Cache::remember('dashboard_low_stock', now()->addMinutes(5), function () use ($limit) {
-            return Product::whereColumn('quantity', '<=', 'min_stock')
-                ->where('is_active', true)
-                ->orderBy('quantity', 'asc')
-                ->limit($limit)
-                ->get()
-                ->toArray();
-        });
+        return Product::whereColumn('quantity', '<=', 'min_stock')
+            ->where('is_active', true)
+            ->orderBy('quantity', 'asc')
+            ->limit($limit)
+            ->get()
+            ->toArray();
+    }
+
+    /**
+     * Get Total Low Stock Product Count
+     */
+    public function getLowStockCount(): int
+    {
+        return Product::whereColumn('quantity', '<=', 'min_stock')
+            ->where('is_active', true)
+            ->count();
+    }
+
+
+    /**
+     * Get Laboratory Inventory Overview
+     */
+    public function getInventoryOverview(): array
+    {
+        $today = now()->toDateString();
+
+        $weekStart = now()
+            ->startOfWeek(Carbon::MONDAY)
+            ->toDateString();
+
+        $weekEnd = now()
+            ->endOfWeek(Carbon::SUNDAY)
+            ->toDateString();
+
+        return [
+            'active_products' => Product::where('is_active', true)
+                ->count(),
+
+            'low_stock_count' => $this->getLowStockCount(),
+
+            'out_of_stock_count' => Product::where('is_active', true)
+                ->where('quantity', '<=', 0)
+                ->count(),
+
+            'outstanding_orders' => Purchase::where(
+                'status',
+                PurchaseStatus::ORDERED->value
+            )->count(),
+
+            'usage_today' => InventoryUsage::whereDate(
+                'usage_date',
+                $today
+            )->count(),
+
+            'usage_this_week' => InventoryUsage::whereBetween(
+                'usage_date',
+                [$weekStart, $weekEnd]
+            )->count(),
+        ];
     }
 
     /**

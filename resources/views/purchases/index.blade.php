@@ -1,16 +1,31 @@
-<x-app-layout title="Purchases">
+
+<x-app-layout title="Receiving">
     <x-slot name="header">
         <div class="flex justify-between items-center">
+
             <h2 class="font-semibold text-xl text-foreground leading-tight">
-                {{ __('Purchases') }}
+                {{ __('Receiving') }}
             </h2>
-            <x-primary-button
-                x-data
-                x-on:click="window.location.href = '{{ route('purchases.create') }}'"
-            >
-                <x-heroicon-o-plus class="w-4 h-4 mr-2" />
-                {{ __('Create Purchase') }}
-            </x-primary-button>
+
+            <div class="flex items-center gap-3">
+
+                <x-secondary-button
+                    href="{{ route('purchases.create', ['mode' => 'order']) }}"
+                >
+                    <x-heroicon-o-shopping-cart class="w-4 h-4 mr-2" />
+                    {{ __('New Order') }}
+                </x-secondary-button>
+
+                <x-primary-button
+                    x-data
+                    x-on:click="window.location.href = '{{ route('purchases.create') }}'"
+                >
+                    <x-heroicon-o-plus class="w-4 h-4 mr-2" />
+                    {{ __('New Receipt') }}
+                </x-primary-button>
+
+            </div>
+
         </div>
     </x-slot>
 

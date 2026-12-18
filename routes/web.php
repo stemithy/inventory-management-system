@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\InventoryUsageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceReportController;
 
@@ -31,7 +32,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // =========================================================================
     // Transactions
     // =========================================================================
+// Outstanding Orders
+    Route::get('orders', [PurchaseController::class, 'orders'])
+        ->name('orders.index');
 
+    Route::patch('orders/{purchase}/receive', [PurchaseController::class, 'receiveOrder'])
+        ->name('orders.receive');
     // Purchases
     Route::resource('purchases', PurchaseController::class);
     Route::prefix('purchases/{purchase}')->name('purchases.')->controller(PurchaseController::class)->group(function () {
@@ -41,6 +47,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('cancel', 'cancel')->name('cancel');
         Route::patch('restore-draft', 'restoreToDraft')->name('restore-draft');
     });
+    // Inventory Usage
+    Route::resource('usage', InventoryUsageController::class)
+        ->only(['index', 'create', 'store']);
 
     // Sales
     Route::resource('sales', SalesController::class)->except(['edit', 'update']);

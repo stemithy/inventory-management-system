@@ -11,17 +11,32 @@ class ProductController extends Controller
 {
     public function search(Request $request)
     {
-        $query = $request->input('q') ?? $request->input('search');
+        $query = $request->input('q')
+            ?? $request->input('search')
+            ?? '';
+
+        $context = $request->input('context');
 
         $cacheKey = 'products_search_' . md5($query);
 
-        $products = Cache::remember($cacheKey, 300, function () use ($query) {
-            return Product::query()
-                ->with(['unit'])
-                ->where('quantity', '>', 0) // Only show available products
+        $searchProducts = function () use ($query, $context) {
+
+            $products = Product::query()
+                ->with(['unit']);
+
+            // Ordering and Receiving must include out-of-stock products.
+            if ($context === 'receiving') {
+                $products->where('is_active', true);
+            } else {
+                $products->where('quantity', '>', 0);
+            }
+
+            return $products
                 ->when($query, function ($q) use ($query) {
-                    $q->where('name', 'like', "%{$query}%")
-                        ->orWhere('sku', 'like', "%{$query}%");
+                    $q->where(function ($search) use ($query) {
+                        $search->where('name', 'like', "%{$query}%")
+                            ->orWhere('sku', 'like', "%{$query}%");
+                    });
                 })
                 ->limit(50)
                 ->get()
@@ -37,11 +52,23 @@ class ProductController extends Controller
                         'quantity' => $product->quantity,
                         'unit' => $product->unit ? [
                             'symbol' => $product->unit->symbol,
-                            'name' => $product->unit->name
+                            'name' => $product->unit->name,
                         ] : null,
                     ];
                 });
-        });
+        };
+
+        // Inventory operations require fresh search results.
+        if (in_array($context, ['usage', 'receiving'], true)) {
+            return response()->json($searchProducts());
+        }
+
+        // Preserve caching for other application functionality.
+        $products = Cache::remember(
+            $cacheKey,
+            300,
+            $searchProducts
+        );
 
         return response()->json($products);
     }

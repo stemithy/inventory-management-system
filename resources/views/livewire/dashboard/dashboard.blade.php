@@ -42,7 +42,7 @@
              <button wire:click="$refresh" class="print:hidden inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 w-9">
                 <x-heroicon-o-arrow-path wire:loading.class="animate-spin" class="h-4 w-4" />
             </button>
-            
+
             <!-- Print Button -->
             <button onclick="window.print()" class="print:hidden inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2 gap-2">
                 <x-heroicon-o-printer class="h-4 w-4" />
@@ -114,11 +114,11 @@
             </div>
             <div class="p-4 pt-0">
                 <div class="text-xl sm:text-2xl font-bold">
-                    {{ count($lowStockProducts) }}
+                    {{ app(\App\Services\DashboardStatsService::class)->getLowStockCount() }}
                 </div>
                 <div class="flex justify-between items-center">
                  <p class="text-xs text-muted-foreground mt-1">
-                    Items below min stock
+                     Products at or below minimum stock
                 </p>
 
 
@@ -272,7 +272,7 @@
     document.addEventListener('livewire:initialized', () => {
         let salesChart = null;
         let cashFlowChart = null;
-        
+
         const currencySymbol = "{{ \App\Models\Setting::get('currency_symbol', 'Rp') }}";
         const currencyPosition = "{{ \App\Models\Setting::get('currency_position', 'left') }}";
 
@@ -433,7 +433,7 @@
 
             cashFlowChart = new ApexCharts(document.querySelector("#cashFlowChart"), cashFlowOptions);
             cashFlowChart.render();
-            
+
             window.expenseChartInst = new ApexCharts(document.querySelector("#expenseChart"), expenseOptions);
             window.expenseChartInst.render();
         };

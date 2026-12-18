@@ -117,17 +117,27 @@ class PurchaseService
     public function markAsReceived(Purchase $purchase): void
     {
         DB::transaction(function () use ($purchase) {
-            if (!in_array($purchase->status, [PurchaseStatus::ORDERED, PurchaseStatus::DRAFT])) {
-                throw PurchaseException::invalidStatus('receive', $purchase->status->label(), ['id' => $purchase->id]);
+
+            $purchase = Purchase::query()
+                ->lockForUpdate()
+                ->findOrFail($purchase->id);
+
+            if (!in_array($purchase->status, [
+                PurchaseStatus::ORDERED,
+                PurchaseStatus::DRAFT
+            ])) {
+                throw PurchaseException::invalidStatus(
+                    'receive',
+                    $purchase->status->label(),
+                    ['id' => $purchase->id]
+                );
             }
 
-            if (empty($purchase->invoice_number)) {
-                throw PurchaseException::missingReference('Invoice Number', ['id' => $purchase->id]);
-            }
-
-            // Enforce Proof Image
-            if (empty($purchase->proof_image)) {
-                throw PurchaseException::missingReference('Proof Image', ['id' => $purchase->id]);
+            if ($purchase->items->isEmpty()) {
+                throw PurchaseException::updateFailed(
+                    'Cannot receive a purchase with no items.',
+                    ['id' => $purchase->id]
+                );
             }
 
             // Update Stock

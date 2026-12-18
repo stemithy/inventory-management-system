@@ -6,7 +6,7 @@
                 <!-- Logo -->
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
                     {{--<x-application-logo class="w-8 h-8 fill-current text-foreground" />--}}
-                    <img src="{{ url('images/CYX-DNA-Clock_250x250.gif') }}" style="display:inline-block; max-height: 30px; margin-right:20px;">
+                    <img alt="Chronetyx logo" src="{{ url('images/CYX-DNA-Clock_250x250.gif') }}" style="display:inline-block; max-height: 30px; margin-right:20px;">
                     <span class="text-md font-semibold tracking-tighter text-foreground">
                         {{ config('app.name', 'Laravel') }}
                     </span>
@@ -63,23 +63,64 @@
                             </x-slot>
                         </x-nav-dropdown>--}}
 
-                        <!-- Purchases Dropdown -->
-                        <x-nav-dropdown active="{{ request()->routeIs(['purchases.*', 'suppliers.*']) }}">
+
+                        <!-- Receiving Dropdown -->
+                        <x-nav-dropdown active="{{ request()->routeIs(['purchases.*', 'suppliers.*', 'orders.*']) }}">
                             <x-slot name="icon">
-                                <x-heroicon-o-shopping-cart class="mr-2 h-4 w-4" />
+                                <x-heroicon-o-inbox-arrow-down class="mr-2 h-4 w-4" />
                             </x-slot>
+
                             <x-slot name="trigger">
-                                Purchases
+                                Receiving
                             </x-slot>
+
                             <x-slot name="content">
-                                <x-dropdown-link :href="route('purchases.index')" :active="request()->routeIs('purchases.*')">
-                                    Purchases
+                                <x-dropdown-link
+                                    :href="route('purchases.index')"
+                                    :active="request()->routeIs('purchases.*')">
+                                    Receiving
                                 </x-dropdown-link>
-                                <x-dropdown-link :href="route('suppliers.index')" :active="request()->routeIs('suppliers.*')">
+
+                                <x-dropdown-link
+                                    :href="route('orders.index')"
+                                    :active="request()->routeIs('orders.*')">
+                                    Outstanding Orders
+                                </x-dropdown-link>
+
+                                <x-dropdown-link
+                                    :href="route('suppliers.index')"
+                                    :active="request()->routeIs('suppliers.*')">
                                     Suppliers
                                 </x-dropdown-link>
                             </x-slot>
                         </x-nav-dropdown>
+
+
+                        <!-- Usage Dropdown -->
+                        <x-nav-dropdown active="{{ request()->routeIs('usage.*') }}">
+                            <x-slot name="icon">
+                                <x-heroicon-o-clipboard-document-list class="mr-2 h-4 w-4" />
+                            </x-slot>
+
+                            <x-slot name="trigger">
+                                Usage
+                            </x-slot>
+
+                            <x-slot name="content">
+                                <x-dropdown-link
+                                    :href="route('usage.create')"
+                                    :active="request()->routeIs('usage.create')">
+                                    Record Usage
+                                </x-dropdown-link>
+
+                                <x-dropdown-link
+                                    :href="route('usage.index')"
+                                    :active="request()->routeIs('usage.index')">
+                                    Usage History
+                                </x-dropdown-link>
+                            </x-slot>
+                        </x-nav-dropdown>
+
 
                         <!-- Finance Dropdown -->
                         {{--<x-nav-dropdown active="{{ request()->routeIs(['finance.*']) }}">
@@ -132,7 +173,7 @@
                             @csrf
 
                             <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
+                                             onclick="event.preventDefault();
                                                 this.closest('form').submit();">
                                 {{ __('Log Out') }}
                             </x-dropdown-link>
@@ -157,27 +198,27 @@
 
             <!-- Mobile Sheet/Drawer -->
             <div x-show="mobileMenuOpen"
-                x-transition:enter="duration-300 ease-out"
-                x-transition:enter-start="opacity-0"
-                x-transition:enter-end="opacity-100"
-                x-transition:leave="duration-200 ease-in"
-                x-transition:leave-start="opacity-100"
-                x-transition:leave-end="opacity-0"
-                class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm"
-                style="display: none;"
-                @click="mobileMenuOpen = false">
+                 x-transition:enter="duration-300 ease-out"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="duration-200 ease-in"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm"
+                 style="display: none;"
+                 @click="mobileMenuOpen = false">
             </div>
 
             <div x-show="mobileMenuOpen"
-                x-transition:enter="duration-500 ease-in-out"
-                x-transition:enter-start="translate-x-full"
-                x-transition:enter-end="translate-x-0"
-                x-transition:leave="duration-500 ease-in-out"
-                x-transition:leave-start="translate-x-0"
-                x-transition:leave-end="translate-x-full"
-                class="fixed inset-y-0 right-0 z-50 h-full w-3/4 gap-4 border-l bg-background p-6 shadow-lg sm:max-w-sm"
-                style="display: none;"
-                @click.stop>
+                 x-transition:enter="duration-500 ease-in-out"
+                 x-transition:enter-start="translate-x-full"
+                 x-transition:enter-end="translate-x-0"
+                 x-transition:leave="duration-500 ease-in-out"
+                 x-transition:leave-start="translate-x-0"
+                 x-transition:leave-end="translate-x-full"
+                 class="fixed inset-y-0 right-0 z-50 h-full w-3/4 gap-4 border-l bg-background p-6 shadow-lg sm:max-w-sm"
+                 style="display: none;"
+                 @click.stop>
 
                 <div class="flex flex-col gap-6">
                     <div class="flex items-center justify-between">
@@ -198,7 +239,7 @@
                         <div x-data="{ expanded: {{ request()->routeIs(['sales.*', 'customers.*']) ? 'true' : 'false' }} }" class="border-b-0">
                             <button @click="expanded = !expanded" class="flex flex-1 items-center justify-between py-0 font-semibold transition-all hover:underline [&[data-state=open]>svg]:rotate-180 w-full text-left text-md {{ request()->routeIs(['sales.*', 'customers.*']) ? 'text-primary' : '' }}">
                                 Sales
-                                <x-heroicon-o-chevron-down :class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                <x-heroicon-o-chevron-down ::class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
                             </button>
                             <div x-show="expanded" x-collapse>
                                 <div class="mt-2 flex flex-col gap-2 pl-4 border-l border-border ml-2">
@@ -209,25 +250,59 @@
                             </div>
                         </div>
 
-                        <!-- Mobile Purchases Accordion -->
+                        <!-- Mobile Receiving Accordion -->
                         <div x-data="{ expanded: {{ request()->routeIs(['purchases.*', 'suppliers.*']) ? 'true' : 'false' }} }" class="border-b-0">
                             <button @click="expanded = !expanded" class="flex flex-1 items-center justify-between py-0 font-semibold transition-all hover:underline [&[data-state=open]>svg]:rotate-180 w-full text-left text-md {{ request()->routeIs(['purchases.*', 'suppliers.*']) ? 'text-primary' : '' }}">
-                                Purchases
-                                <x-heroicon-o-chevron-down :class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                Receiving
+                                <x-heroicon-o-chevron-down ::class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
                             </button>
                             <div x-show="expanded" x-collapse>
                                 <div class="mt-2 flex flex-col gap-2 pl-4 border-l border-border ml-2">
-                                    <a class="text-sm font-medium hover:underline py-1 {{ request()->routeIs('purchases.index') ? 'text-primary' : '' }}" href="{{ route('purchases.index') }}">Purchases</a>
+                                    <a class="text-sm font-medium hover:underline py-1 {{ request()->routeIs('purchases.index') ? 'text-primary' : '' }}" href="{{ route('purchases.index') }}">Receiving</a>
                                     <a class="text-sm font-medium hover:underline py-1 {{ request()->routeIs('suppliers.index') ? 'text-primary' : '' }}" href="{{ route('suppliers.index') }}">Suppliers</a>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Mobile Usage Accordion -->
+                        <div x-data="{ expanded: {{ request()->routeIs('usage.*') ? 'true' : 'false' }} }"
+                             class="border-b-0">
+
+                            <button
+                                @click="expanded = !expanded"
+                                class="flex flex-1 items-center justify-between py-0 font-semibold transition-all hover:underline w-full text-left text-md {{ request()->routeIs('usage.*') ? 'text-primary' : '' }}">
+
+                                Usage
+
+                                <x-heroicon-o-chevron-down
+                                    ::class="{'rotate-180': expanded}"
+                                    class="h-4 w-4 shrink-0 transition-transform duration-200"
+                                />
+                            </button>
+
+                            <div x-show="expanded" x-collapse>
+                                <div class="mt-2 flex flex-col gap-2 pl-4 border-l border-border ml-2">
+
+                                    <a class="text-sm font-medium hover:underline py-1 {{ request()->routeIs('usage.create') ? 'text-primary' : '' }}"
+                                       href="{{ route('usage.create') }}">
+                                        Record Usage
+                                    </a>
+
+                                    <a class="text-sm font-medium hover:underline py-1 {{ request()->routeIs('usage.index') ? 'text-primary' : '' }}"
+                                       href="{{ route('usage.index') }}">
+                                        Usage History
+                                    </a>
+
+                                </div>
+                            </div>
+                        </div>
+
+
                         <!-- Mobile Finance Accordion -->
                         <div x-data="{ expanded: {{ request()->routeIs(['finance.*']) ? 'true' : 'false' }} }" class="border-b-0">
                             <button @click="expanded = !expanded" class="flex flex-1 items-center justify-between py-0 font-semibold transition-all hover:underline [&[data-state=open]>svg]:rotate-180 w-full text-left text-md {{ request()->routeIs(['finance.*']) ? 'text-primary' : '' }}">
                                 Finance
-                                <x-heroicon-o-chevron-down :class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                <x-heroicon-o-chevron-down ::class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
                             </button>
                             <div x-show="expanded" x-collapse>
                                 <div class="mt-2 flex flex-col gap-2 pl-4 border-l border-border ml-2">
@@ -244,7 +319,7 @@
                         <div x-data="{ expanded: {{ request()->routeIs(['products.*', 'categories.*', 'units.*']) ? 'true' : 'false' }} }" class="border-b-0">
                             <button @click="expanded = !expanded" class="flex flex-1 items-center justify-between py-0 font-semibold transition-all hover:underline [&[data-state=open]>svg]:rotate-180 w-full text-left text-md {{ request()->routeIs(['products.*', 'categories.*', 'units.*']) ? 'text-primary' : '' }}">
                                 Products
-                                <x-heroicon-o-chevron-down :class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
+                                <x-heroicon-o-chevron-down ::class="{'rotate-180': expanded}" class="h-4 w-4 shrink-0 transition-transform duration-200" />
                             </button>
                             <div x-show="expanded" x-collapse>
                                 <div class="mt-2 flex flex-col gap-2 pl-4 border-l border-border ml-2">
@@ -256,7 +331,7 @@
                         </div>
 
 
-                    <!-- Mobile User Menu -->
+                        <!-- Mobile User Menu -->
                         <div class="pt-4 mt-4 border-t border-border">
                             <div class="font-medium text-base text-foreground mb-2">{{ Auth::user()->name }}</div>
                             <div class="flex flex-col gap-3">

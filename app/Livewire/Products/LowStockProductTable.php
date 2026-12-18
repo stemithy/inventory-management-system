@@ -50,7 +50,8 @@ final class LowStockProductTable extends PowerGridComponent
     {
         return Product::query()
             ->with(['category', 'unit'])
-             ->whereColumn('quantity', '<=', 'min_stock');
+            ->whereColumn('quantity', '<=', 'min_stock')
+            ->where('is_active', true);
     }
 
     public function fields(): PowerGridFields

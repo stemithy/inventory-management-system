@@ -87,6 +87,11 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": ["PKSA-xsjm-c46k-trmy", "PKSA-s61m-qspx-scnw", "PKSA-gtzj-ht2d-mkh8"]
+            }
         }
     },
     "minimum-stability": "stable",

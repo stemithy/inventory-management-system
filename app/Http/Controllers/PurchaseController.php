@@ -26,6 +26,57 @@ class PurchaseController extends Controller
         return view('purchases.index');
     }
 
+    public function orders()
+    {
+        $orders = Purchase::query()
+            ->where('status', PurchaseStatus::ORDERED->value)
+            ->with(['supplier', 'items.product.unit'])
+            ->orderBy('purchase_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->paginate(20);
+
+        return view('purchases.orders', compact('orders'));
+    }
+
+    public function receiveOrder(Purchase $purchase)
+    {
+        try {
+            \Illuminate\Support\Facades\DB::transaction(
+                function () use ($purchase) {
+
+                    $purchase = Purchase::query()
+                        ->lockForUpdate()
+                        ->findOrFail($purchase->id);
+
+                    if ($purchase->status !== PurchaseStatus::ORDERED) {
+                        throw PurchaseException::invalidStatus(
+                            'receive',
+                            $purchase->status->label(),
+                            ['id' => $purchase->id]
+                        );
+                    }
+
+                    $this->service->markAsReceived($purchase);
+                }
+            );
+
+            return redirect()
+                ->route('orders.index')
+                ->with('success', 'Order received successfully. Inventory updated.');
+
+        } catch (PurchaseException $e) {
+            return back()->with('error', $e->getMessage());
+
+        } catch (\Exception $e) {
+            report($e);
+
+            return back()->with(
+                'error',
+                'Unable to receive the order. Please try again.'
+            );
+        }
+    }
+
     public function create()
     {
         return view('purchases.create', [
@@ -34,31 +85,66 @@ class PurchaseController extends Controller
         ]);
     }
 
+
     public function store(StorePurchaseRequest $request)
     {
         try {
             $proofPath = null;
+
             if ($request->hasFile('proof_image')) {
-                $proofPath = $request->file('proof_image')->store('proofs', 'public');
+                $proofPath = $request->file('proof_image')
+                    ->store('proofs', 'public');
             }
 
             $data = $request->validated();
+
             $data['proof_image'] = $proofPath;
-            $data['status'] = PurchaseStatus::DRAFT->value; // Force Draft on Create
+            $data['status'] = PurchaseStatus::DRAFT->value;
+
+            $action = $data['submission_action'];
+
+            unset($data['submission_action']);
 
             $purchaseData = PurchaseData::fromArray($data);
 
-            $purchase = $this->service->createPurchase($purchaseData, Auth::id());
+            $purchase = \Illuminate\Support\Facades\DB::transaction(
+                function () use ($purchaseData, $action) {
+
+                    $purchase = $this->service->createPurchase(
+                        $purchaseData,
+                        Auth::id()
+                    );
+
+                    if ($action === 'order') {
+                        $this->service->markAsOrdered($purchase);
+                    } else {
+                        $this->service->markAsReceived($purchase);
+                    }
+
+                    return $purchase->refresh();
+                }
+            );
 
             return redirect()->route('purchases.show', $purchase)
-                ->with('success', 'Purchase created successfully.');
+                ->with(
+                    'success',
+                    $action === 'order'
+                        ? 'Order recorded successfully. Inventory unchanged.'
+                        : 'Inventory received successfully. Stock quantities updated.'
+                );
 
         } catch (PurchaseException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()
+                ->withInput()
+                ->with('error', $e->getMessage());
+
         } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Error creating purchase: ' . $e->getMessage());
+            return back()
+                ->withInput()
+                ->with('error', 'Error creating purchase: ' . $e->getMessage());
         }
     }
+
 
     public function show(Purchase $purchase)
     {
