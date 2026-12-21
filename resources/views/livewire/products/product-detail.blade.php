@@ -5,7 +5,9 @@
             <div class="flex items-center justify-between border-b border-border pb-4">
                 <div>
                     <h3 class="text-xl font-bold text-foreground tracking-tight">{{ $product->name }}</h3>
-                    <p class="text-sm text-muted-foreground font-mono">{{ $product->sku }}</p>
+                    <p class="text-sm text-muted-foreground font-mono">
+                        SKU: {{ $product->sku }}
+                    </p>
                 </div>
                 <div>
                     @if($product->is_active)
@@ -21,8 +23,30 @@
             </div>
 
             <div class="space-y-6">
+
                 <!-- Details -->
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+
+                    <!-- Catalog Number -->
+                    <div class="space-y-1">
+                        <label class="text-sm font-medium leading-none text-muted-foreground">
+                            {{ __('Catalog Number') }}
+                        </label>
+                        <p class="text-sm text-foreground font-mono font-medium">
+                            {{ $product->catalog_number ?? '-' }}
+                        </p>
+                    </div>
+
+                    <!-- Primer / Probe ID -->
+                    <div class="space-y-1">
+                        <label class="text-sm font-medium leading-none text-muted-foreground">
+                            {{ __('Primer / Probe ID') }}
+                        </label>
+                        <p class="text-sm text-foreground font-mono font-medium">
+                            {{ $product->primer_probe_id ?? '-' }}
+                        </p>
+                    </div>
+
                     <div class="space-y-1">
                         <label class="text-sm font-medium leading-none text-muted-foreground">{{ __('Category') }}</label>
                         <p class="text-sm text-foreground font-medium">{{ $product->category->name ?? '-' }}</p>

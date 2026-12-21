@@ -34,7 +34,7 @@ final class LowStockProductTable extends PowerGridComponent
         $this->showCheckBox();
 
         return [
-            PowerGrid::exportable('product_export_' . now()->format('Y_m_d'))
+            PowerGrid::exportable('low_stock_report_' . now()->format('Y_m_d'))
                 ->type(Exportable::TYPE_XLS, Exportable::TYPE_CSV),
 
             PowerGrid::header()
@@ -59,6 +59,8 @@ final class LowStockProductTable extends PowerGridComponent
         return PowerGrid::fields()
             ->add('id')
             ->add('sku')
+            ->add('catalog_number')
+            ->add('primer_probe_id')
             ->add('name')
             ->add('name_formatted', function (Product $model) {
                 return $model->is_active ? $model->name : '(DISCONTINUE) ' . $model->name;
@@ -102,6 +104,16 @@ final class LowStockProductTable extends PowerGridComponent
             Column::make('SKU', 'sku')
                 ->searchable(),
 
+            Column::make('Catalog Number', 'catalog_number')
+                ->searchable()
+                ->sortable()
+                ->visibleInExport(true),
+
+            Column::make('Primer / Probe ID', 'primer_probe_id')
+                ->searchable()
+                ->sortable()
+                ->visibleInExport(true),
+
             Column::make('Name', 'name_formatted', 'name')
                 ->sortable()
                 ->searchable()
@@ -130,7 +142,9 @@ final class LowStockProductTable extends PowerGridComponent
 
             Column::make('Selling Price', 'selling_price_formatted', 'selling_price')
                 ->sortable()
-                ->bodyAttribute('text-right'),
+                ->bodyAttribute('text-right')
+                ->hidden()
+                ->visibleInExport(false),
 
             Column::make('Margin', 'margin_formatted')
                 ->bodyAttribute('text-right text-indigo-600')

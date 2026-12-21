@@ -19,6 +19,8 @@ class ProductForm extends Component
 
     // Form Fields
     public ?string $sku = null;
+    public ?string $catalog_number = null;
+    public ?string $primer_probe_id = null;
     public string $name = '';
     public ?int $category_id = null;
     public ?int $unit_id = null;
@@ -47,7 +49,24 @@ class ProductForm extends Component
     #[On('create-product')]
     public function create(): void
     {
-        $this->reset(['sku', 'name', 'category_id', 'unit_id', 'purchase_price', 'selling_price', 'quantity', 'min_stock', 'description', 'notes', 'product', 'isEditing', 'categoryName', 'unitName']);
+        $this->reset([
+            'sku',
+            'catalog_number',
+            'primer_probe_id',
+            'name',
+            'category_id',
+            'unit_id',
+            'purchase_price',
+            'selling_price',
+            'quantity',
+            'min_stock',
+            'description',
+            'notes',
+            'product',
+            'isEditing',
+            'categoryName',
+            'unitName'
+        ]);
         $this->is_active = true;
 
         $this->dispatch('open-modal', name: 'product-form-modal');
@@ -58,6 +77,8 @@ class ProductForm extends Component
     {
         $this->product = $product;
         $this->sku = $product->sku;
+        $this->catalog_number = $product->catalog_number;
+        $this->primer_probe_id = $product->primer_probe_id;
         $this->name = $product->name;
         $this->category_id = $product->category_id;
         $this->unit_id = $product->unit_id;
@@ -82,6 +103,8 @@ class ProductForm extends Component
     {
         return [
             'name' => ['required', 'string', 'max:150'],
+            'catalog_number' => ['nullable', 'string', 'max:100'],
+            'primer_probe_id' => ['nullable', 'string', 'max:100'],
             'sku' => [
                 'nullable',
                 'string',

@@ -24,6 +24,8 @@ class ProductService
                     'category_id' => $data->category_id,
                     'unit_id' => $data->unit_id,
                     'sku' => $sku,
+                    'catalog_number' => $data->catalog_number,
+                    'primer_probe_id' => $data->primer_probe_id,
                     'name' => $data->name,
                     'purchase_price' => $data->purchase_price,
                     'selling_price' => $data->selling_price,
@@ -54,6 +56,8 @@ class ProductService
                     'category_id' => $data->category_id,
                     'unit_id' => $data->unit_id,
                     'sku' => $data->sku ?? $product->sku,
+                    'catalog_number' => $data->catalog_number,
+                    'primer_probe_id' => $data->primer_probe_id,
                     'name' => $data->name,
                     'purchase_price' => $data->purchase_price,
                     'selling_price' => $data->selling_price,
@@ -68,7 +72,7 @@ class ProductService
 
             } catch (Exception $e) {
                 throw ProductException::updateFailed($e->getMessage(), [
-                    'id'   => $product->id,
+                    'id' => $product->id,
                     'data' => (array) $data
                 ]);
             }
@@ -89,7 +93,9 @@ class ProductService
                 $product->delete();
 
             } catch (Exception $e) {
-                throw ProductException::deletionFailed($e->getMessage(), ['id' => $product->id]);
+                throw ProductException::deletionFailed($e->getMessage(), [
+                    'id' => $product->id
+                ]);
             }
         });
     }

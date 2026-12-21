@@ -15,6 +15,8 @@ class Product extends Model
         'category_id',
         'unit_id',
         'sku',
+        'catalog_number',
+        'primer_probe_id',
         'name',
         'purchase_price',
         'selling_price',

@@ -17,7 +17,9 @@ class ProductController extends Controller
 
         $context = $request->input('context');
 
-        $cacheKey = 'products_search_' . md5($query);
+        $cacheKey = 'products_search_v2_' . md5(
+                json_encode([$query, $context])
+            );
 
         $searchProducts = function () use ($query, $context) {
 
@@ -32,10 +34,12 @@ class ProductController extends Controller
             }
 
             return $products
-                ->when($query, function ($q) use ($query) {
+                ->when($query !== '', function ($q) use ($query) {
                     $q->where(function ($search) use ($query) {
                         $search->where('name', 'like', "%{$query}%")
-                            ->orWhere('sku', 'like', "%{$query}%");
+                            ->orWhere('sku', 'like', "%{$query}%")
+                            ->orWhere('catalog_number', 'like', "%{$query}%")
+                            ->orWhere('primer_probe_id', 'like', "%{$query}%");
                     });
                 })
                 ->limit(50)
@@ -49,6 +53,8 @@ class ProductController extends Controller
                         'price' => $product->purchase_price,
                         'selling_price' => $product->selling_price,
                         'sku' => $product->sku,
+                        'catalog_number' => $product->catalog_number,
+                        'primer_probe_id' => $product->primer_probe_id,
                         'quantity' => $product->quantity,
                         'unit' => $product->unit ? [
                             'symbol' => $product->unit->symbol,

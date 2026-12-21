@@ -42,6 +42,31 @@
                 />
             </div>
 
+            <!-- Product Identifiers -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Catalog Number -->
+                <x-form-input
+                    name="catalog_number"
+                    label="Catalog Number"
+                    type="text"
+                    wire:model="catalog_number"
+                    placeholder="e.g. A39420"
+                    maxlength="100"
+                />
+
+                <!-- Primer / Probe ID -->
+                <x-form-input
+                    name="primer_probe_id"
+                    label="Primer / Probe ID"
+                    type="text"
+                    wire:model="primer_probe_id"
+                    placeholder="e.g. Vi99990004_po"
+                    maxlength="100"
+                />
+
+            </div>
+
             <!-- Row 2: Category & Unit -->
             <div class="flex flex-col sm:flex-row gap-6">
                 <!-- Category -->
