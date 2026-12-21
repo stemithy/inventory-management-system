@@ -67,41 +67,64 @@
 
             </div>
 
+
             <!-- Row 2: Category & Unit -->
             <div class="flex flex-col sm:flex-row gap-6">
+
                 <!-- Category -->
                 <div class="w-full sm:w-1/2 space-y-2">
-                    <x-input-label for="category_id" :value="__('Category')" required />
-                    <div wire:ignore>
-                        <x-tom-select
-                            id="category_id"
-                            name="category_id"
-                            wire:model="category_id"
-                            :url="route('ajax.categories.search')"
-                            method="POST"
-                            placeholder="Select Category"
-                            data-initial-label="{{ $categoryName }}"
-                        />
-                    </div>
+                    <x-input-label
+                        for="category_id"
+                        :value="__('Category')"
+                        required
+                    />
+
+                    <select
+                        id="category_id"
+                        name="category_id"
+                        wire:model="category_id"
+                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        required
+                    >
+                        <option value="">Select Category</option>
+
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}">
+                                {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </select>
+
                     <x-input-error :messages="$errors->get('category_id')" />
                 </div>
 
                 <!-- Unit -->
                 <div class="w-full sm:w-1/2 space-y-2">
-                    <x-input-label for="unit_id" :value="__('Unit')" required />
-                    <div wire:ignore>
-                        <x-tom-select
-                            id="unit_id"
-                            name="unit_id"
-                            wire:model="unit_id"
-                            :url="route('ajax.units.search')"
-                            method="POST"
-                            placeholder="Select Unit"
-                            data-initial-label="{{ $unitName }}"
-                        />
-                    </div>
+                    <x-input-label
+                        for="unit_id"
+                        :value="__('Unit')"
+                        required
+                    />
+
+                    <select
+                        id="unit_id"
+                        name="unit_id"
+                        wire:model="unit_id"
+                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        required
+                    >
+                        <option value="">Select Unit</option>
+
+                        @foreach($units as $unit)
+                            <option value="{{ $unit->id }}">
+                                {{ $unit->name }}
+                            </option>
+                        @endforeach
+                    </select>
+
                     <x-input-error :messages="$errors->get('unit_id')" />
                 </div>
+
             </div>
 
             <!-- Prices (Forced Inline) -->

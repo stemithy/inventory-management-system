@@ -43,7 +43,10 @@ class ProductForm extends Component
 
     public function render()
     {
-        return view('livewire.products.product-form');
+        return view('livewire.products.product-form', [
+            'categories' => Category::orderBy('name')->get(['id', 'name']),
+            'units' => Unit::orderBy('name')->get(['id', 'name', 'symbol']),
+        ]);
     }
 
     #[On('create-product')]
