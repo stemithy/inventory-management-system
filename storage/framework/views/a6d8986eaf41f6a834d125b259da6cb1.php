@@ -1,0 +1,3 @@
+<svg wire:loading.remove="1" wire:target="save" class="w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+</svg><?php /**PATH /Users/chanceanderson/Documents/inventory/storage/framework/views/1e34d2347dab6625cbb92c77ef32deec.blade.php ENDPATH**/ ?>
