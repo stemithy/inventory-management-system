@@ -8,7 +8,7 @@ class StorePurchaseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null;
     }
 
     public function rules(): array
@@ -16,7 +16,8 @@ class StorePurchaseRequest extends FormRequest
         return [
             'supplier_id' => ['required', 'exists:suppliers,id'],
             'submission_action' => ['required', 'in:receive,order'],
-            'invoice_number' => ['nullable', 'string', 'max:255', 'unique:purchases,invoice_number'],
+            'submission_token' => ['required', 'uuid'],
+            'invoice_number' => ['nullable', 'string', 'max:255'],
             'proof_image' => ['nullable', 'image', 'max:2048'],
             'purchase_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:purchase_date'],

@@ -33,7 +33,7 @@
                 type="text"
                 name="invoice_number"
                 :value="old('invoice_number', $purchase->invoice_number ?? '')"
-                placeholder="Leave empty for drafts"
+                placeholder="Optional invoice reference"
                 class="block w-full"
             />
             <x-input-error :messages="$errors->get('invoice_number')" />
@@ -41,7 +41,7 @@
 
         <!-- Proof Image -->
         <div class="space-y-2">
-            <x-input-label for="proof_image" :value="__('Proof of Receipt')" />
+            <x-input-label for="proof_image" :value="__('Invoice Proof (Optional)')" />
             <input
                 id="proof_image"
                 type="file"
@@ -95,7 +95,7 @@
             <div class="flex h-10 w-full items-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500">
                 {{ isset($purchase->id) && $purchase->status
     ? $purchase->status->label()
-    : (!empty($isOrder) ? 'Ordered on confirmation' : 'Received on confirmation') }}
+    : (!empty($isOrder) ? 'Ordered on confirmation' : 'Draft — awaiting receipt') }}
             </div>
         </div>
 
@@ -353,7 +353,7 @@
             <span x-show="!loading">
     {{ isset($purchase->id)
         ? 'Update Record'
-        : (!empty($isOrder) ? 'Confirm Order' : 'Confirm Receipt') }}
+        : (!empty($isOrder) ? 'Confirm Order' : 'Continue to Receiving') }}
 </span>
         </x-primary-button>
     </div>

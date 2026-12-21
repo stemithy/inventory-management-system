@@ -22,6 +22,8 @@ class Purchase extends Model
         'notes',
         'proof_image',
         'created_by',
+        'submission_token',
+        'submission_hash',
     ];
 
     protected $casts = [
@@ -46,5 +48,11 @@ class Purchase extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(PurchaseReceipt::class);
     }
 }

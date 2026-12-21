@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\Auth;
 use App\Exceptions\PurchaseException;
 use App\Http\Requests\StorePurchaseRequest;
 use App\Http\Requests\UpdatePurchaseRequest;
+use App\Http\Requests\ReceivePurchaseRequest;
+use App\Models\PurchaseReceiptAttachment;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use App\Exceptions\SubmissionConflictException;
 
 class PurchaseController extends Controller
 {
@@ -26,131 +31,419 @@ class PurchaseController extends Controller
         return view('purchases.index');
     }
 
+
     public function orders()
     {
         $orders = Purchase::query()
-            ->where('status', PurchaseStatus::ORDERED->value)
-            ->with(['supplier', 'items.product.unit'])
+            ->whereIn('status', [
+                PurchaseStatus::ORDERED->value,
+                PurchaseStatus::PARTIALLY_RECEIVED->value,
+            ])
+            ->with([
+                'supplier',
+                'items.product.unit',
+                'items.receiptItems',
+            ])
             ->orderBy('purchase_date', 'asc')
             ->orderBy('id', 'asc')
             ->paginate(20);
 
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                $item->setRelation('purchase', $order);
+            }
+        }
+
         return view('purchases.orders', compact('orders'));
     }
 
-    public function receiveOrder(Purchase $purchase)
+    public function receiveForm(Purchase $purchase)
     {
-        try {
-            \Illuminate\Support\Facades\DB::transaction(
-                function () use ($purchase) {
-
-                    $purchase = Purchase::query()
-                        ->lockForUpdate()
-                        ->findOrFail($purchase->id);
-
-                    if ($purchase->status !== PurchaseStatus::ORDERED) {
-                        throw PurchaseException::invalidStatus(
-                            'receive',
-                            $purchase->status->label(),
-                            ['id' => $purchase->id]
-                        );
-                    }
-
-                    $this->service->markAsReceived($purchase);
-                }
-            );
-
+        if (!in_array($purchase->status, [
+            PurchaseStatus::DRAFT,
+            PurchaseStatus::ORDERED,
+            PurchaseStatus::PARTIALLY_RECEIVED,
+        ])) {
             return redirect()
-                ->route('orders.index')
-                ->with('success', 'Order received successfully. Inventory updated.');
-
-        } catch (PurchaseException $e) {
-            return back()->with('error', $e->getMessage());
-
-        } catch (\Exception $e) {
-            report($e);
-
-            return back()->with(
-                'error',
-                'Unable to receive the order. Please try again.'
-            );
+                ->route('purchases.show', $purchase)
+                ->with(
+                    'error',
+                    'This purchase is not available for receiving.'
+                );
         }
+
+        $purchase->load([
+            'supplier',
+            'items.product.unit',
+            'items.receiptItems',
+        ]);
+
+        foreach ($purchase->items as $item) {
+            $item->setRelation('purchase', $purchase);
+        }
+
+        $submissionToken = (string) Str::uuid();
+
+        return view('purchases.receive', compact(
+            'purchase',
+            'submissionToken'
+        ));
     }
+
+
+    public function receiveOrder(
+        ReceivePurchaseRequest $request,
+        Purchase $purchase
+    ) {
+        return $this->processDelivery($request, $purchase);
+    }
+
 
     public function create()
     {
         return view('purchases.create', [
             'purchase' => new Purchase(),
             'statuses' => PurchaseStatus::cases(),
+            'submissionToken' => (string) Str::uuid(),
         ]);
     }
 
+    private function existingPurchaseSubmission(
+        string $submissionToken,
+        string $submissionHash,
+        int $userId
+    ): ?Purchase {
+        $purchase = Purchase::query()
+            ->where('submission_token', $submissionToken)
+            ->first();
+
+        if (!$purchase) {
+            return null;
+        }
+
+        if (
+            $purchase->created_by !== $userId
+            || !$purchase->submission_hash
+            || !hash_equals(
+                $purchase->submission_hash,
+                $submissionHash
+            )
+        ) {
+            throw new SubmissionConflictException(
+                'This purchase submission has already been used. '
+                . 'Review existing purchases before starting a new purchase.'
+            );
+        }
+
+        return $purchase;
+    }
+
+    private function purchaseSubmissionResponse(
+        Purchase $purchase,
+        string $action,
+        bool $duplicate = false
+    ) {
+        if (
+            $action === 'receive'
+            && in_array($purchase->status, [
+                PurchaseStatus::DRAFT,
+                PurchaseStatus::ORDERED,
+                PurchaseStatus::PARTIALLY_RECEIVED,
+            ], true)
+        ) {
+            return redirect()
+                ->route('purchases.receive', $purchase)
+                ->with(
+                    'success',
+                    $duplicate
+                        ? 'Purchase already exists. No duplicate was created.'
+                        : 'Purchase created successfully. '
+                        . 'Confirm delivery quantities to update inventory.'
+                );
+        }
+
+        return redirect()
+            ->route('purchases.show', $purchase)
+            ->with(
+                'success',
+                $duplicate
+                    ? 'Purchase already exists. No duplicate was created.'
+                    : 'Order recorded successfully. Inventory unchanged.'
+            );
+    }
+
+    private function cleanupUnusedPurchaseProof(
+        ?string $path
+    ): void {
+        if (!$path) {
+            return;
+        }
+
+        try {
+            $isReferenced = Purchase::query()
+                ->where('proof_image', $path)
+                ->exists();
+
+            if (!$isReferenced) {
+                if (!Storage::disk('public')->delete($path)) {
+                    report(new \RuntimeException(
+                        'Unable to remove unused purchase proof.'
+                    ));
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+    private function purchaseSubmissionHash(
+        PurchaseData $purchaseData,
+        string $action,
+        ?string $proofHash
+    ): string {
+        $payload = [
+            'submission_action' => $action,
+            'supplier_id' => $purchaseData->supplier_id,
+            'purchase_date' => $purchaseData->purchase_date->toDateString(),
+            'due_date' => $purchaseData->due_date?->toDateString(),
+            'invoice_number' => $purchaseData->invoice_number,
+            'notes' => $purchaseData->notes,
+            'proof_hash' => $proofHash,
+            'items' => array_values(array_map(
+                fn ($item) => [
+                    'product_id' => $item->product_id,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'selling_price' => $item->selling_price,
+                ],
+                $purchaseData->items
+            )),
+        ];
+
+        return hash(
+            'sha256',
+            json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION
+            )
+        );
+    }
 
     public function store(StorePurchaseRequest $request)
     {
+        $proofPath = null;
+
         try {
-            $proofPath = null;
-
-            if ($request->hasFile('proof_image')) {
-                $proofPath = $request->file('proof_image')
-                    ->store('proofs', 'public');
-            }
-
             $data = $request->validated();
 
-            $data['proof_image'] = $proofPath;
-            $data['status'] = PurchaseStatus::DRAFT->value;
-
+            $userId = (int) $request->user()->id;
             $action = $data['submission_action'];
+            $submissionToken = strtolower($data['submission_token']);
 
-            unset($data['submission_action']);
+            $proofHash = null;
+
+            if ($request->hasFile('proof_image')) {
+                $proofHash = hash_file(
+                    'sha256',
+                    $request->file('proof_image')->getRealPath()
+                );
+
+                if ($proofHash === false) {
+                    throw new \RuntimeException(
+                        'Unable to read purchase proof.'
+                    );
+                }
+            }
+
+            unset(
+                $data['submission_action'],
+                $data['submission_token']
+            );
+
+            $data['proof_image'] = null;
+            $data['status'] = PurchaseStatus::DRAFT->value;
 
             $purchaseData = PurchaseData::fromArray($data);
 
-            $purchase = \Illuminate\Support\Facades\DB::transaction(
-                function () use ($purchaseData, $action) {
-
-                    $purchase = $this->service->createPurchase(
-                        $purchaseData,
-                        Auth::id()
-                    );
-
-                    if ($action === 'order') {
-                        $this->service->markAsOrdered($purchase);
-                    } else {
-                        $this->service->markAsReceived($purchase);
-                    }
-
-                    return $purchase->refresh();
-                }
+            $submissionHash = $this->purchaseSubmissionHash(
+                $purchaseData,
+                $action,
+                $proofHash
             );
 
-            return redirect()->route('purchases.show', $purchase)
-                ->with(
-                    'success',
-                    $action === 'order'
-                        ? 'Order recorded successfully. Inventory unchanged.'
-                        : 'Inventory received successfully. Stock quantities updated.'
+            // Check for an existing submission before uploading files.
+            $existingPurchase = $this->existingPurchaseSubmission(
+                $submissionToken,
+                $submissionHash,
+                $userId
+            );
+
+            if ($existingPurchase) {
+                return $this->purchaseSubmissionResponse(
+                    $existingPurchase,
+                    $action,
+                    true
                 );
+            }
+
+            // Preserve invoice uniqueness for new purchases.
+            if (
+                $purchaseData->invoice_number !== null
+                && Purchase::query()
+                    ->where(
+                        'invoice_number',
+                        $purchaseData->invoice_number
+                    )
+                    ->exists()
+            ) {
+                // A concurrent retry may have just completed.
+                $existingPurchase = $this->existingPurchaseSubmission(
+                    $submissionToken,
+                    $submissionHash,
+                    $userId
+                );
+
+                if ($existingPurchase) {
+                    return $this->purchaseSubmissionResponse(
+                        $existingPurchase,
+                        $action,
+                        true
+                    );
+                }
+
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'invoice_number' =>
+                            'This invoice number is already in use.',
+                    ]);
+            }
+
+            // Store proof only when creating a new purchase.
+            if ($request->hasFile('proof_image')) {
+                $proofPath = $request->file('proof_image')
+                    ->store('proofs', 'public');
+
+                if (!$proofPath) {
+                    throw new \RuntimeException(
+                        'Unable to store purchase proof.'
+                    );
+                }
+
+                $purchaseData->proof_image = $proofPath;
+            }
+
+            try {
+                $purchase = \Illuminate\Support\Facades\DB::transaction(
+                    function () use (
+                        $purchaseData,
+                        $userId,
+                        $action,
+                        $submissionToken,
+                        $submissionHash
+                    ) {
+                        $purchase = $this->service->createPurchase(
+                            $purchaseData,
+                            $userId,
+                            $submissionToken,
+                            $submissionHash
+                        );
+
+                        if ($action === 'order') {
+                            $this->service->markAsOrdered($purchase);
+                        }
+
+                        return $purchase->refresh();
+                    }
+                );
+
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                // The database prevents simultaneous duplicate creation.
+                $existingPurchase = $this->existingPurchaseSubmission(
+                    $submissionToken,
+                    $submissionHash,
+                    $userId
+                );
+
+                if ($existingPurchase) {
+                    return $this->purchaseSubmissionResponse(
+                        $existingPurchase,
+                        $action,
+                        true
+                    );
+                }
+
+                if (
+                    $purchaseData->invoice_number !== null
+                    && Purchase::query()
+                        ->where(
+                            'invoice_number',
+                            $purchaseData->invoice_number
+                        )
+                        ->exists()
+                ) {
+                    return back()
+                        ->withInput()
+                        ->withErrors([
+                            'invoice_number' =>
+                                'This invoice number is already in use.',
+                        ]);
+                }
+
+                throw $e;
+            }
+
+            return $this->purchaseSubmissionResponse(
+                $purchase,
+                $action
+            );
+
+        } catch (SubmissionConflictException $e) {
+            return redirect()
+                ->route('purchases.index')
+                ->with('error', $e->getMessage());
 
         } catch (PurchaseException $e) {
             return back()
                 ->withInput()
                 ->with('error', $e->getMessage());
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return back()
                 ->withInput()
-                ->with('error', 'Error creating purchase: ' . $e->getMessage());
+                ->with(
+                    'error',
+                    'Unable to create purchase. '
+                    . 'Please review existing purchases before trying again.'
+                );
+
+        } finally {
+            $this->cleanupUnusedPurchaseProof(
+                $proofPath ?: null
+            );
         }
     }
 
-
     public function show(Purchase $purchase)
     {
-        $purchase->load(['supplier', 'creator', 'items.product.unit']);
+        $purchase->load([
+            'supplier',
+            'creator',
+            'items.product.unit',
+            'items.receiptItems',
+            'receipts.receiver',
+            'receipts.items.purchaseItem.product.unit',
+            'receipts.attachments',
+        ]);
+
+        foreach ($purchase->items as $item) {
+            $item->setRelation('purchase', $purchase);
+        }
+
         return view('purchases.show', compact('purchase'));
     }
+
 
     public function edit(Purchase $purchase)
     {
@@ -217,48 +510,174 @@ class PurchaseController extends Controller
         }
     }
 
-    public function markReceived(Request $request, Purchase $purchase)
-    {
-        $rules = [];
 
-        // Only validate invoice_number if it's not already set on the purchase
-        if (empty($purchase->invoice_number)) {
-            $rules['invoice_number'] = 'required|string|max:255';
-        }
+    public function markReceived(
+        ReceivePurchaseRequest $request,
+        Purchase $purchase
+    ) {
+        return $this->processDelivery($request, $purchase);
+    }
 
-        if (empty($purchase->proof_image)) {
-            $rules['proof_image'] = 'required|image|max:2048'; // 2MB Max
-        }
+    private function processDelivery(
+        ReceivePurchaseRequest $request,
+        Purchase $purchase
+    ) {
+        $data = $request->validated();
 
-        $request->validate($rules);
-
-        $request->validate($rules);
+        $attachments = [];
+        $storedPaths = [];
 
         try {
-            $updateData = [];
+            // Store packing slips on the private disk.
+            foreach (($request->file('attachments') ?? []) as $file) {
+                $path = $file->store(
+                    'purchase-receipts/' . $purchase->id,
+                    'local'
+                );
 
-            if ($request->filled('invoice_number')) {
-                $updateData['invoice_number'] = $request->invoice_number;
+                if (!$path) {
+                    throw new \RuntimeException(
+                        'Unable to store a packing slip attachment.'
+                    );
+                }
+
+                $storedPaths[] = $path;
+
+                $attachments[] = [
+                    'file_path' => $path,
+                    'original_filename' =>
+                        $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(),
+                    'file_size' => $file->getSize(),
+                ];
             }
 
-            if ($request->hasFile('proof_image')) {
-                $updateData['proof_image'] = $request->file('proof_image')->store('proofs', 'public');
-            }
+            // Record the delivery and update inventory.
+            $receipt = $this->service->receiveDelivery(
+                purchase: $purchase,
+                quantities: $data['quantities'],
+                userId: (int) $request->user()->id,
+                receivedDate: $data['received_date'],
+                submissionToken: $data['submission_token'],
+                packingSlipNumber:
+                $data['packing_slip_number'] ?? null,
+                notes: $data['notes'] ?? null,
+                attachments: $attachments
+            );
 
-            if (!empty($updateData)) {
-                $purchase->update($updateData);
-            }
 
-            $this->service->markAsReceived($purchase);
+        } catch (SubmissionConflictException $e) {
+            $this->cleanupUnusedReceiptFiles($storedPaths);
 
-            return back()->with('success', 'Purchase received and stock updated.');
+            return redirect()
+                ->route('purchases.show', $purchase)
+                ->with('error', $e->getMessage());
 
         } catch (PurchaseException $e) {
-            return back()->with('error', $e->getMessage());
-        } catch (\Exception $e) {
-            return back()->with('error', 'Error receiving purchase: ' . $e->getMessage());
+            $this->cleanupUnusedReceiptFiles($storedPaths);
+
+            return redirect()
+                ->route('purchases.receive', $purchase)
+                ->withInput()
+                ->with('error', $e->getMessage());
+
+
+        } catch (\Throwable $e) {
+            $this->cleanupUnusedReceiptFiles($storedPaths);
+
+            report($e);
+
+            return redirect()
+                ->route('purchases.show', $purchase)
+                ->with(
+                    'error',
+                    'Unable to confirm the delivery result. '
+                    . 'Review the delivery history before trying again.'
+                );
+        }
+
+        // Remove unused uploads from duplicate submissions.
+        $this->cleanupUnusedReceiptFiles($storedPaths);
+
+
+        $message = $receipt->wasRecentlyCreated
+            ? "Delivery #{$receipt->id} recorded successfully. "
+            . 'Inventory updated.'
+            : "Delivery #{$receipt->id} was already recorded. "
+            . 'No additional inventory changes were made.';
+
+        return redirect()
+            ->route('purchases.show', $purchase)
+            ->with('success', $message);
+    }
+
+    private function cleanupUnusedReceiptFiles(
+        array $paths
+    ): void {
+        foreach ($paths as $path) {
+            try {
+                $isReferenced = PurchaseReceiptAttachment::query()
+                    ->where('file_path', $path)
+                    ->exists();
+
+                if (!$isReferenced) {
+                    if (!Storage::disk('local')->delete($path)) {
+                        report(new \RuntimeException(
+                            'Unable to remove unused receipt attachment.'
+                        ));
+                    }
+                }
+
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
+
+
+    public function downloadReceiptAttachment(
+        Purchase $purchase,
+        PurchaseReceiptAttachment $attachment
+    ) {
+        // Confirm that the attachment belongs to this purchase.
+        $belongsToPurchase = $purchase->receipts()
+            ->whereKey($attachment->purchase_receipt_id)
+            ->exists();
+
+        abort_unless($belongsToPurchase, 404);
+
+        // Confirm that the stored file still exists.
+        $disk = Storage::disk('local');
+
+        abort_unless(
+            $disk->exists($attachment->file_path),
+            404,
+            'Packing slip attachment not found.'
+        );
+
+        // Remove potentially unsafe characters from the filename.
+        $filename = basename(
+            str_replace('\\', '/', $attachment->original_filename)
+        );
+
+        $filename = preg_replace(
+            '/[^A-Za-z0-9._ -]/',
+            '_',
+            $filename
+        );
+
+        $filename = trim($filename, " .");
+
+        if ($filename === '') {
+            $filename = 'packing-slip-' . $attachment->id;
+        }
+
+        return $disk->download(
+            $attachment->file_path,
+            $filename
+        );
+    }
+
 
     public function cancel(Purchase $purchase)
     {

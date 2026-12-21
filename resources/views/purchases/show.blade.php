@@ -111,7 +111,9 @@
                                     <th class="px-6 py-3">Code</th>
                                     <th class="px-6 py-3">Product</th>
                                     <th class="px-6 py-3">Unit</th>
-                                    <th class="px-6 py-3 text-center">Quantity</th>
+                                    <th class="px-6 py-3 text-center">Ordered</th>
+                                    <th class="px-6 py-3 text-center">Received</th>
+                                    <th class="px-6 py-3 text-center">Outstanding</th>
                                     <th class="px-6 py-3 text-right">Buying Price</th>
                                     <th class="px-6 py-3 text-right">Selling Price</th>
                                     <th class="px-6 py-3 text-right">Subtotal</th>
@@ -129,9 +131,43 @@
                                         <td class="px-6 py-4 text-sm text-gray-500">
                                             {{ $item->product->unit->symbol ?? $item->product->unit->name ?? '-' }}
                                         </td>
-                                        <td class="px-6 py-4 text-center">
+
+                                        <td class="px-6 py-4 text-center font-semibold text-blue-700">
                                             {{ number_format($item->quantity) }}
                                         </td>
+
+                                        <td class="px-6 py-4 text-center font-semibold text-green-700">
+                                            @if($item->received_quantity === null)
+                                                <span class="text-gray-400">Unknown</span>
+                                            @else
+                                                {{ number_format($item->received_quantity) }}
+                                            @endif
+                                        </td>
+
+                                        <td class="px-6 py-4 text-center">
+                                            @if($item->outstanding_quantity === null)
+
+                                                <span class="text-gray-400">Unknown</span>
+
+                                            @elseif($purchase->status === \App\Enums\PurchaseStatus::CANCELLED)
+
+                                                <span class="text-gray-400">Cancelled</span>
+
+                                            @elseif($item->outstanding_quantity === 0)
+
+                                                <span class="text-xs font-medium text-green-700">
+            Complete
+        </span>
+
+                                            @else
+
+                                                <span class="font-semibold text-amber-700">
+            {{ number_format($item->outstanding_quantity) }}
+        </span>
+
+                                            @endif
+                                        </td>
+
                                         <td class="px-6 py-4 text-right">
                                             @money($item->unit_price)
                                         </td>
@@ -146,7 +182,7 @@
                             </tbody>
                             <tfoot class="bg-gray-50 font-bold">
                                 <tr>
-                                    <td colspan="6" class="px-6 py-4 text-right">Total</td>
+                                    <td colspan="8" class="px-6 py-4 text-right">Total</td>
                                     <td class="px-6 py-4 text-right text-indigo-600 text-lg">
                                         @money($purchase->total)
                                     </td>
@@ -155,6 +191,291 @@
                         </table>
                     </div>
                 </div>
+            </div>
+
+            {{-- Delivery History --}}
+            <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+
+                {{-- Section Header --}}
+                <div class="p-6 border-b border-gray-100">
+
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900">
+                                Delivery History
+                            </h3>
+
+                            <p class="text-sm text-gray-500 mt-1">
+                                Recorded shipments, received quantities,
+                                and packing slip documentation.
+                            </p>
+                        </div>
+
+                        <span class="rounded-full bg-gray-100 text-gray-700 px-3 py-1 text-xs font-medium">
+                            {{ $purchase->receipts->count() }}
+                            {{ $purchase->receipts->count() === 1
+                                ? 'delivery'
+                                : 'deliveries' }}
+                            recorded
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="p-6 space-y-4">
+
+                    @forelse(
+                        $purchase->receipts
+                            ->sortByDesc('id')
+                        as $receipt
+                    )
+
+                        <div class="rounded-lg border border-gray-200 overflow-hidden">
+
+                            {{-- Delivery Header --}}
+                            <div class="p-4 bg-gray-50 border-b border-gray-200">
+
+                                <div class="flex flex-wrap justify-between items-center gap-3">
+
+                                    <h4 class="font-semibold text-gray-900">
+                                        Delivery #{{ $receipt->id }}
+                                    </h4>
+
+                                    <span class="text-sm text-gray-600">
+                                        {{ $receipt->received_date->format('m/d/Y') }}
+                                    </span>
+
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+
+                                    <div>
+                                        <p class="text-xs text-gray-500 uppercase">
+                                            Received By
+                                        </p>
+
+                                        <p class="text-sm font-medium text-gray-900 mt-1">
+                                            {{ $receipt->receiver?->name ?? 'Unknown Employee' }}
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-xs text-gray-500 uppercase">
+                                            Packing Slip Number
+                                        </p>
+
+                                        <p class="text-sm font-medium text-gray-900 mt-1">
+                                            {{ $receipt->packing_slip_number ?: 'Not recorded' }}
+                                        </p>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            {{-- Received Products --}}
+                            <div class="overflow-x-auto">
+
+                                <table class="min-w-full divide-y divide-gray-200">
+
+                                    <thead>
+                                    <tr>
+
+                                        <th class="px-4 py-3 text-left text-xs text-gray-500 uppercase">
+                                            Product
+                                        </th>
+
+                                        <th class="px-4 py-3 text-center text-xs text-gray-500 uppercase">
+                                            Unit
+                                        </th>
+
+                                        <th class="px-4 py-3 text-right text-xs text-gray-500 uppercase">
+                                            Quantity Received
+                                        </th>
+
+                                    </tr>
+                                    </thead>
+
+                                    <tbody class="divide-y divide-gray-200">
+
+                                    @foreach($receipt->items as $receiptItem)
+
+                                        @php
+                                            $product = $receiptItem
+                                                ->purchaseItem?->product;
+
+                                            $unit = $product?->unit?->symbol
+                                                ?? $product?->unit?->name
+                                                ?? '-';
+                                        @endphp
+
+                                        <tr>
+
+                                            <td class="px-4 py-3">
+
+                                                <p class="text-sm font-medium text-gray-900">
+                                                    {{ $product?->name ?? 'Unknown Product' }}
+                                                </p>
+
+                                                @if($product?->catalog_number)
+                                                    <p class="text-xs text-gray-500">
+                                                        Catalog: {{ $product->catalog_number }}
+                                                    </p>
+                                                @endif
+
+                                                @if($product?->primer_probe_id)
+                                                    <p class="text-xs text-gray-500">
+                                                        ID: {{ $product->primer_probe_id }}
+                                                    </p>
+                                                @endif
+
+                                            </td>
+
+                                            <td class="px-4 py-3 text-sm text-gray-500 text-center">
+                                                {{ $unit }}
+                                            </td>
+
+                                            <td class="px-4 py-3 text-sm font-semibold text-green-700 text-right">
+                                                +{{ number_format($receiptItem->quantity_received) }}
+                                            </td>
+
+                                        </tr>
+
+                                    @endforeach
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                            {{-- Packing Slip Attachments --}}
+                            <div class="p-4 border-t border-gray-200">
+
+                                <h5 class="text-xs font-medium text-gray-500 uppercase mb-3">
+                                    Packing Slip Attachments
+                                </h5>
+
+                                @forelse($receipt->attachments as $attachment)
+
+                                    <a
+                                        href="{{ route('purchases.receipt-attachments.download', [
+                                            'purchase' => $purchase,
+                                            'attachment' => $attachment,
+                                        ]) }}"
+                                        class="flex items-center justify-between gap-3
+                                            rounded-md border border-gray-200
+                                            hover:bg-gray-50 p-3 mb-2"
+                                    >
+
+                                        <div class="flex items-center gap-2 min-w-0">
+
+                                            <x-heroicon-o-paper-clip class="w-4 h-4 text-gray-500 shrink-0" />
+
+                                            <div class="min-w-0">
+
+                                                <p class="text-sm font-medium text-indigo-600 break-all">
+                                                    {{ $attachment->original_filename }}
+                                                </p>
+
+                                                @if($attachment->file_size !== null)
+                                                    <p class="text-xs text-gray-500">
+                                                        {{ number_format($attachment->file_size / 1024, 1) }} KB
+                                                    </p>
+                                                @endif
+
+                                            </div>
+
+                                        </div>
+
+                                        <span class="text-xs font-medium text-indigo-600 shrink-0">
+                                            Download
+                                        </span>
+
+                                    </a>
+
+                                @empty
+
+                                    <p class="text-sm text-gray-500">
+                                        No packing slip attachments recorded.
+                                    </p>
+
+                                @endforelse
+
+                            </div>
+
+                            {{-- Receiving Notes --}}
+                            @if($receipt->notes)
+
+                                <div class="p-4 border-t border-gray-200">
+
+                                    <h5 class="text-xs font-medium text-gray-500 uppercase mb-2">
+                                        Receiving Notes
+                                    </h5>
+
+                                    <div class="rounded-md bg-gray-50 border border-gray-100 p-3">
+
+                                        <p class="text-sm text-gray-700 whitespace-pre-line">{{ $receipt->notes }}</p>
+
+                                    </div>
+
+                                </div>
+
+                            @endif
+
+                            {{-- Audit Timestamp --}}
+                            <div class="px-4 py-2 border-t border-gray-200 bg-gray-50">
+
+                                <p class="text-xs text-gray-500">
+                                    Recorded:
+                                    {{ $receipt->created_at->format('m/d/Y g:i A') }}
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    @empty
+
+                        <div class="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center">
+
+                            @if(in_array($purchase->status, [
+                                \App\Enums\PurchaseStatus::RECEIVED,
+                                \App\Enums\PurchaseStatus::PAID,
+                            ]))
+
+                                <p class="text-sm font-medium text-gray-700">
+                                    No individual delivery records available.
+                                </p>
+
+                                <p class="text-xs text-gray-500 mt-2">
+                                    This purchase may have been processed before
+                                    delivery history tracking was introduced.
+                                    Historical inventory quantities have not
+                                    been adjusted.
+                                </p>
+
+                            @else
+
+                                <p class="text-sm font-medium text-gray-700">
+                                    No deliveries recorded.
+                                </p>
+
+                                <p class="text-xs text-gray-500 mt-2">
+                                    Individual shipments will appear here
+                                    when deliveries are recorded.
+                                </p>
+
+                            @endif
+
+                        </div>
+
+                    @endforelse
+
+                </div>
+
             </div>
 
             <!-- Action Buttons Workflow -->
@@ -198,6 +519,17 @@
                         {{ __('Mark as Ordered') }}
                     </x-primary-button>
 
+                    {{-- Receive Materials Directly --}}
+                    <a
+                        href="{{ route('purchases.receive', $purchase) }}"
+                        class="inline-flex items-center gap-2 rounded-md
+                            bg-green-600 hover:bg-green-700
+                            px-4 py-2 text-sm font-medium text-white"
+                    >
+                        <x-heroicon-o-check-circle class="w-5 h-5" />
+                        Receive Delivery
+                    </a>
+
                 @elseif($purchase->status === \App\Enums\PurchaseStatus::ORDERED)
 
                     {{-- Cancel Action --}}
@@ -209,117 +541,30 @@
                         {{ __('Cancel Order') }}
                     </x-secondary-button>
 
-                    {{-- Receive Action Trigger (Modal) --}}
-                    <div x-data="{ open: @if($errors->has('invoice_number') || $errors->has('proof_image')) true @else false @endif }">
-                        <x-primary-button @click="open = true" class="!bg-green-600 hover:!bg-green-700 focus:!ring-green-500">
-                            <x-heroicon-o-check-circle class="w-5 h-5 mr-1" />
-                            {{ __('Receive Items') }}
-                        </x-primary-button>
 
-                        <!-- Modal Backdrop -->
-                        <div x-show="open"
-                             style="display: none;"
-                             x-transition.opacity
-                             class="fixed inset-0 z-50 overflow-y-auto bg-gray-900 bg-opacity-75 flex items-center justify-center p-4">
+                    {{-- Receive Delivery Action --}}
+                    <a
+                        href="{{ route('purchases.receive', $purchase) }}"
+                        class="inline-flex items-center gap-2 rounded-md
+                            bg-green-600 hover:bg-green-700
+                            px-4 py-2 text-sm font-medium text-white"
+                    >
+                        <x-heroicon-o-check-circle class="w-5 h-5" />
+                        Receive Delivery
+                    </a>
 
-                            <!-- Modal Content -->
-                            <div @click.outside="open = false"
-                                 x-transition.scale
-                                 class="relative bg-white rounded-lg max-w-md w-full p-6 shadow-xl">
+                @elseif($purchase->status === \App\Enums\PurchaseStatus::PARTIALLY_RECEIVED)
 
-                                <h3 class="text-lg font-medium text-gray-900 mb-4">
-                                    Receive Purchase #{{ $purchase->invoice_number ?? $purchase->id }}
-                                </h3>
-
-                                <form
-                                    action="{{ route('purchases.mark-received', $purchase) }}"
-                                    method="POST"
-                                    enctype="multipart/form-data"
-                                    x-data="{ submitting: false }"
-                                    @submit="submitting = true"
-                                >
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <div class="space-y-4">
-                                        <!-- Invoice Section -->
-                                        @if($purchase->invoice_number)
-                                            <div class="bg-gray-50 p-3 rounded-md border border-gray-200">
-                                                <span class="block text-xs font-medium text-gray-500 uppercase">Invoice Number</span>
-                                                <span class="text-sm font-semibold text-gray-900">{{ $purchase->invoice_number }}</span>
-                                            </div>
-                                        @else
-                                            <div class="space-y-2">
-                                                <x-input-label for="invoice_number" :value="__('Final Invoice Number')" required />
-                                                <x-text-input
-                                                    id="invoice_number"
-                                                    name="invoice_number"
-                                                    :value="old('invoice_number')"
-                                                    required
-                                                    placeholder="INV...."
-                                                />
-                                                <x-input-error :messages="$errors->get('invoice_number')" class="mt-2" />
-                                            </div>
-                                        @endif
-
-                                        <!-- Proof Section -->
-                                        @if($purchase->proof_image)
-                                            <div class="bg-gray-50 p-3 rounded-md border border-gray-200">
-                                                <span class="block text-xs font-medium text-gray-500 uppercase mb-1">Proof of Receipt</span>
-                                                <a href="{{ Storage::url($purchase->proof_image) }}" target="_blank" class="text-indigo-600 hover:underline text-sm flex items-center gap-1">
-                                                    <x-heroicon-o-paper-clip class="w-4 h-4" />
-                                                    View Uploaded Image
-                                                </a>
-                                            </div>
-                                        @else
-                                            <div class="space-y-2">
-                                                <x-input-label for="proof_image" :value="__('Upload Proof of Receipt')" required />
-                                                <input
-                                                    id="proof_image"
-                                                    type="file"
-                                                    name="proof_image"
-                                                    accept="image/*"
-                                                    required
-                                                    class="block w-full text-sm text-gray-500
-                                                        file:mr-4 file:py-2 file:px-4
-                                                        file:rounded-md file:border-0
-                                                        file:text-sm file:font-semibold
-                                                        file:bg-indigo-50 file:text-indigo-700
-                                                        hover:file:bg-indigo-100"
-                                                />
-                                                <p class="text-xs text-gray-500">Image (JPG, PNG) max 2MB.</p>
-                                                <x-input-error :messages="$errors->get('proof_image')" class="mt-2" />
-                                            </div>
-                                        @endif
-
-                                        @if($purchase->invoice_number && $purchase->proof_image)
-                                            <p class="text-xs text-green-600 mt-3 font-medium flex items-center">
-                                                <x-heroicon-o-check-circle class="w-4 h-4 mr-1" />
-                                                Data complete. Ready to receive.
-                                            </p>
-                                        @endif
-                                    </div>
-
-                                    <div class="mt-6 flex justify-end gap-3">
-                                        <x-secondary-button type="button" @click="open = false" x-bind:disabled="submitting">
-                                            Cancel
-                                        </x-secondary-button>
-                                        <x-primary-button
-                                            class="!bg-green-600 hover:!bg-green-700 focus:!ring-green-500"
-                                            x-bind:class="submitting ? 'opacity-75 cursor-not-allowed' : ''"
-                                            x-bind:disabled="submitting"
-                                        >
-                                            <svg x-show="submitting" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                            {{ __('Confirm Receipt') }}
-                                        </x-primary-button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
+                    {{-- Receive Additional Delivery --}}
+                    <a
+                        href="{{ route('purchases.receive', $purchase) }}"
+                        class="inline-flex items-center gap-2 rounded-md
+                            bg-green-600 hover:bg-green-700
+                            px-4 py-2 text-sm font-medium text-white"
+                    >
+                        <x-heroicon-o-check-circle class="w-5 h-5" />
+                        Receive Additional Delivery
+                    </a>
 
                 @elseif($purchase->status === \App\Enums\PurchaseStatus::RECEIVED)
 

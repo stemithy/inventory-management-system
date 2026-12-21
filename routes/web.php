@@ -40,13 +40,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('orders.receive');
     // Purchases
     Route::resource('purchases', PurchaseController::class);
+
     Route::prefix('purchases/{purchase}')->name('purchases.')->controller(PurchaseController::class)->group(function () {
+        Route::get('receive', 'receiveForm')->name('receive');
+
+        Route::get(
+            'receipt-attachments/{attachment}/download',
+            'downloadReceiptAttachment'
+        )->name('receipt-attachments.download');
+
         Route::patch('ordered', 'markOrdered')->name('mark-ordered');
         Route::patch('received', 'markReceived')->name('mark-received');
         Route::patch('paid', 'markPaid')->name('mark-paid');
         Route::patch('cancel', 'cancel')->name('cancel');
         Route::patch('restore-draft', 'restoreToDraft')->name('restore-draft');
     });
+
     // Inventory Usage
     Route::resource('usage', InventoryUsageController::class)
         ->only(['index', 'create', 'store']);

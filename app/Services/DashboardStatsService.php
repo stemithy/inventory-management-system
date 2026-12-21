@@ -127,9 +127,12 @@ class DashboardStatsService
                 ->where('quantity', '<=', 0)
                 ->count(),
 
-            'outstanding_orders' => Purchase::where(
+            'outstanding_orders' => Purchase::whereIn(
                 'status',
-                PurchaseStatus::ORDERED->value
+                [
+                    PurchaseStatus::ORDERED->value,
+                    PurchaseStatus::PARTIALLY_RECEIVED->value,
+                ]
             )->count(),
 
             'usage_today' => InventoryUsage::whereDate(
